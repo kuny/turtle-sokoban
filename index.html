@@ -2,436 +2,197 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>タートル坊やのお片付け</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" />
   <style>
-    /* 昭和レトロ・8ビット風デザイン */
     :root {
-      --bg-dark: #162119;
-      --bg-panel: #223127;
-      --border-light: #6e9176;
-      --border-dark: #0e1610;
-      --text-main: #f4f1de;
-      --text-accent: #ffd166;
-      --btn-red: #d64545;
-      --btn-red-dark: #8c2323;
-      --btn-blue: #3b7ea1;
-      --btn-blue-dark: #224d63;
-      --btn-green: #489c5e;
-      --btn-green-dark: #286137;
+      color-scheme: dark;
+      --page: #14181e;
+      --screen: #0b1018;
+      --line: #394554;
+      --text: #f4f5f7;
+      --muted: #b6beca;
+      --gold: #ffd47a;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
+    * { box-sizing: border-box; }
 
-    html, body {
+    body {
       margin: 0;
-      padding: 0;
-      width: 100%;
       min-height: 100dvh;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background: var(--page);
+      color: var(--text);
       font-family: 'DotGothic16', monospace;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      overflow-x: hidden;
+      display: grid;
+      place-items: center;
     }
 
-    /* 全体のゲーム筐体コンテナ */
     .game-wrapper {
-      width: 100%;
-      max-width: 720px;
-      min-height: 100dvh;
-      padding: 10px 12px 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
+      width: min(100%, 620px);
+      min-width: 0;
+      display: grid;
+      gap: 8px;
     }
 
-    /* ヘッダー（タイトル & ステータス） */
-    .hud-header {
-      width: 100%;
-      background: var(--bg-panel);
-      border: 3px solid var(--border-light);
-      box-shadow: 0 4px 0 var(--border-dark), inset 0 2px 0 rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      padding: 8px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .hud-header, .stage-row { display: grid; gap: 8px; }
 
-    .title-row {
+    .title-row, .stats-row, .controls-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
     }
 
     .game-title {
-      font-size: clamp(18px, 4.5vw, 24px);
-      color: var(--text-accent);
-      text-shadow: 2px 2px 0 var(--border-dark);
-      letter-spacing: 0.05em;
       margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      font-size: clamp(16px, 4.6vw, 23px);
+      line-height: 1.35;
     }
 
-    .pad-status {
-      font-size: 12px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: #18231c;
-      border: 2px solid #496150;
-      color: #a9c4b0;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .pad-status.connected {
-      border-color: #7ae582;
-      color: #b7f7bc;
-      background: #1b3822;
-    }
+    .pad-status, .stats-row { color: var(--muted); font-size: 12px; }
+    .pad-status { display: none; white-space: nowrap; }
+    .pad-status.connected { display: inline; color: #9de9ae; }
 
     .stats-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
       flex-wrap: wrap;
-      font-size: clamp(14px, 3.2vw, 16px);
+      justify-content: flex-start;
+      column-gap: 16px;
     }
 
-    .stat-group {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .stats-row strong { margin-inline-start: 3px; color: var(--gold); font-weight: normal; }
+    .stage-row { grid-template-columns: minmax(0, 1fr) auto; }
 
-    .stat-badge {
-      background: #141e17;
-      border: 2px solid #48634f;
-      border-radius: 6px;
-      padding: 2px 10px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .stat-badge strong {
-      color: var(--text-accent);
-      font-weight: normal;
-    }
-
-    /* ステージ選択＆ツールボタン行 */
-    .stage-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .stage-select {
-      min-width: 0;
-      max-width: 100%;
-      font-family: inherit;
+    button, select {
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 4px 10px;
+      background: #222b39;
+      color: var(--text);
+      font: inherit;
       font-size: 13px;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 2px solid #597862;
-      background: #1b2820;
-      color: var(--text-main);
     }
 
-    /* キャンバス表示エリア */
+    button { cursor: pointer; touch-action: manipulation; }
+    button:hover { background: #303d50; }
+    button:active { background: #3b4b61; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .primary-btn { background: #413522; color: var(--gold); border-color: #756140; }
+    .primary-btn:hover { background: #574529; }
+
     .canvas-frame {
       position: relative;
-      width: 100%;
-      flex: 1 1 auto;
-      min-height: 240px;
-      max-height: 56dvh;
-      background: #1b2920;
-      border: 4px solid var(--border-light);
-      box-shadow: 0 6px 0 var(--border-dark), inset 0 0 0 2px #141f18;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      min-width: 0;
+      height: clamp(180px, min(72vw, 52dvh), 450px);
+      display: grid;
+      place-items: center;
       overflow: hidden;
-      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--screen);
     }
 
-    canvas#gameCanvas {
-      display: block;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      max-width: 100%;
-      max-height: 100%;
-    }
+    #gameCanvas { display: block; image-rendering: pixelated; }
 
-    /* クリア・全クリ用オーバーレイ（Canvas上） */
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(14, 22, 16, 0.78);
       display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      text-align: center;
-      padding: 16px;
-      z-index: 10;
-    }
-
-    .overlay.show {
-      display: flex;
-    }
-
-    .overlay-title {
-      font-size: clamp(24px, 6vw, 36px);
-      color: #ffd166;
-      text-shadow: 3px 3px 0 #7f1d1d, 0 0 12px rgba(255, 209, 102, 0.5);
-      animation: bounce 0.8s infinite alternate;
-    }
-
-    .overlay-sub {
-      font-size: clamp(14px, 3.5vw, 18px);
-      color: #f4f1de;
-    }
-
-    @keyframes bounce {
-      from { transform: translateY(0); }
-      to { transform: translateY(-6px); }
-    }
-
-    /* レトロ風ボタン */
-    .retro-btn {
-      font-family: 'DotGothic16', monospace;
-      font-size: clamp(14px, 3.2vw, 16px);
-      color: #fff;
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      cursor: pointer;
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
-      transition: transform 0.06s ease, box-shadow 0.06s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      touch-action: manipulation;
-    }
-
-    .retro-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
-    }
-
-    .btn-red {
-      background: linear-gradient(180deg, #e55959, var(--btn-red));
-      box-shadow: 0 4px 0 var(--btn-red-dark);
-    }
-
-    .btn-blue {
-      background: linear-gradient(180deg, #4ea1cc, var(--btn-blue));
-      box-shadow: 0 4px 0 var(--btn-blue-dark);
-    }
-
-    .btn-green {
-      background: linear-gradient(180deg, #5cb874, var(--btn-green));
-      box-shadow: 0 4px 0 var(--btn-green-dark);
-    }
-
-    .btn-amber {
-      background: linear-gradient(180deg, #ffd166, #e09f3e);
-      color: #1c1917;
-      box-shadow: 0 4px 0 #8a5a10;
-    }
-
-    /* 下部コントロールエリア（十字キー + アクションボタン） */
-    .controls-bar {
-      width: 100%;
-      background: var(--bg-panel);
-      border: 3px solid var(--border-light);
-      box-shadow: 0 4px 0 var(--border-dark);
-      border-radius: 12px;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      place-content: center;
+      justify-items: center;
       gap: 12px;
+      padding: 12px;
+      background: rgb(11 16 24 / 88%);
+      text-align: center;
     }
 
-    /* 十字キー（D-Pad） */
+    .overlay.show { display: grid; }
+    .overlay-title { font-size: clamp(18px, 5vw, 30px); color: var(--gold); }
+    .overlay-sub { color: var(--muted); }
+
+    .controls-bar { padding: 4px 0; }
+
     .dpad {
       display: grid;
-      grid-template-columns: repeat(3, 46px);
-      grid-template-rows: repeat(3, 46px);
-      gap: 4px;
+      grid-template: repeat(3, 38px) / repeat(3, 42px);
+      gap: 3px;
+      user-select: none;
     }
 
-    .dpad-btn {
-      font-family: 'DotGothic16', monospace;
-      font-size: 18px;
-      border-radius: 8px;
-      border: 2px solid #75997d;
-      background: linear-gradient(180deg, #3a5241, #26382b);
-      color: #f4f1de;
-      box-shadow: 0 3px 0 #0e1610;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
+    .dpad-btn { padding: 0; font-size: 16px; }
+    .dpad-btn[data-dir="up"] { grid-area: 1 / 2; }
+    .dpad-btn[data-dir="left"] { grid-area: 2 / 1; }
+    .dpad-btn[data-dir="right"] { grid-area: 2 / 3; }
+    .dpad-btn[data-dir="down"] { grid-area: 3 / 2; }
 
-    .dpad-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #0e1610;
-      background: #4d6e57;
-    }
-
-    .dpad-empty {
-      visibility: hidden;
-    }
-
-    .dpad-center {
-      background: #1a261e;
-      border: 2px solid #354a3b;
-      border-radius: 50%;
-      pointer-events: none;
-    }
-
-    /* 右側のアクションボタン群 */
     .action-buttons {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-      flex: 1;
-      max-width: 240px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
     }
 
-    .action-row {
-      display: flex;
-      gap: 8px;
-    }
+    .action-buttons button { white-space: nowrap; }
 
-    .action-row .retro-btn {
-      flex: 1;
-      padding: 10px 8px;
-    }
-
-    /* 横画面（モバイルランドスケープ）対応 */
-    @media (orientation: landscape) and (max-height: 540px) {
+    @media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
       .game-wrapper {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: stretch;
-        max-width: 960px;
-        padding: 6px 10px;
-        gap: 8px;
+        width: min(100%, 880px);
+        grid-template-columns: minmax(0, 1fr) minmax(190px, 240px);
+        grid-template-rows: auto 1fr;
+        align-items: start;
       }
 
-      .hud-header {
-        padding: 6px 10px;
-      }
-
-      .canvas-frame {
-        flex: 1 1 55%;
-        max-height: 76dvh;
-        min-height: 200px;
-      }
-
-      .controls-bar {
-        flex: 0 0 230px;
-        flex-direction: column;
-        justify-content: center;
-        padding: 8px;
-      }
-
-      .dpad {
-        grid-template-columns: repeat(3, 42px);
-        grid-template-rows: repeat(3, 42px);
-      }
-
-      .action-buttons {
-        width: 100%;
-        max-width: none;
-      }
+      .canvas-frame { grid-area: 1 / 1 / 3 / 2; height: calc(100dvh - 24px); }
+      .hud-header { grid-area: 1 / 2; }
+      .title-row { flex-wrap: wrap; }
+      .game-title { font-size: 17px; }
+      .controls-bar { grid-area: 2 / 2; align-self: end; }
     }
   </style>
 </head>
 <body>
   <div class="game-wrapper">
-    <!-- ヘッダー HUD -->
     <header class="hud-header">
       <div class="title-row">
-        <h1 class="game-title">🐢 タートル坊やのお片付け</h1>
-        <span id="padStatus" class="pad-status">🎮 未接続</span>
+        <h1 class="game-title">タートル坊やのお片付け</h1>
+        <span id="padStatus" class="pad-status"></span>
       </div>
+      <form class="stage-row" id="stagePicker">
+        <select id="stageSelector" aria-label="ステージ選択"></select>
+        <button class="primary-btn" type="submit">遊ぶ</button>
+      </form>
       <div class="stats-row">
-        <div class="stat-group">
-          <div class="stat-badge">ステージ <strong id="stageNum"></strong></div>
-          <div class="stat-badge">手数 <strong id="stepCount">0</strong></div>
-          <div class="stat-badge">甲羅 <strong id="goalCount">0/0</strong></div>
-        </div>
-        <form class="stage-row" id="stagePicker">
-          <label for="stageSelector">ステージ選択</label>
-          <select class="stage-select" id="stageSelector"></select>
-          <button class="retro-btn btn-amber" type="submit">遊ぶ</button>
-        </form>
+        <span>ステージ <strong id="stageNum"></strong></span>
+        <span>手数 <strong id="stepCount">0</strong></span>
+        <span>甲羅 <strong id="goalCount">0/0</strong></span>
       </div>
     </header>
 
-    <!-- ゲーム画面キャンバス -->
     <main class="canvas-frame" id="canvasFrame">
-      <canvas id="gameCanvas" tabindex="-1"></canvas>
-
-      <!-- ステージクリア演出オーバーレイ -->
+      <canvas id="gameCanvas" tabindex="-1" aria-label="パズルの盤面"></canvas>
       <div id="clearOverlay" class="overlay">
         <div id="overlayTitle" class="overlay-title">ステージクリア！</div>
         <div id="overlaySub" class="overlay-sub">手数: 0</div>
-        <button id="nextStageBtn" class="retro-btn btn-amber">つぎのステージへ ▶</button>
+        <button id="nextStageBtn" class="primary-btn">つぎのステージへ ▶</button>
       </div>
     </main>
 
-    <!-- 下部操作パネル（スマホ/タブレット/クリック対応） -->
     <section class="controls-bar" aria-label="ゲーム操作">
       <div class="dpad">
-        <div class="dpad-empty"></div>
         <button class="dpad-btn" data-dir="up" aria-label="上">▲</button>
-        <div class="dpad-empty"></div>
         <button class="dpad-btn" data-dir="left" aria-label="左">◀</button>
-        <div class="dpad-center"></div>
         <button class="dpad-btn" data-dir="right" aria-label="右">▶</button>
-        <div class="dpad-empty"></div>
         <button class="dpad-btn" data-dir="down" aria-label="下">▼</button>
-        <div class="dpad-empty"></div>
       </div>
-
       <div class="action-buttons">
-        <div class="action-row">
-          <button id="undoBtn" class="retro-btn btn-blue" title="Z / Backspace">↩ 戻す</button>
-          <button id="resetBtn" class="retro-btn btn-red" title="R">↻ リセット</button>
-        </div>
-        <div class="action-row">
-          <button id="soundBtn" class="retro-btn btn-green">🔊 音: ON</button>
-        </div>
+        <button id="undoBtn" title="Z / Backspace">戻す</button>
+        <button id="resetBtn" title="R">リセット</button>
+        <button id="soundBtn" aria-pressed="true">音あり</button>
       </div>
     </section>
   </div>
@@ -475,7 +236,6 @@
 
     // タイルサイズ（内部論理サイズ16pxを拡大描画）
     const TILE_PX = 16;
-    let scale = 3;
 
     // =========================================================
     // Web Audio API (8ビット風効果音)
@@ -747,15 +507,14 @@
     // =========================================================
     function resizeCanvas() {
       const rect = canvasFrame.getBoundingClientRect();
-      const availW = Math.max(120, rect.width - 16);
-      const availH = Math.max(120, rect.height - 16);
-      const tileSize = Math.floor(Math.min(availW / cols, availH / rows));
-      scale = Math.max(1, tileSize / TILE_PX);
+      const tileSize = Math.max(1, Math.floor(Math.min(
+        (rect.width - 16) / cols,
+        (rect.height - 16) / rows
+      )));
       canvas.width = cols * TILE_PX;
       canvas.height = rows * TILE_PX;
-      canvas.style.width = `${Math.floor(canvas.width * scale)}px`;
-      canvas.style.height = `${Math.floor(canvas.height * scale)}px`;
-      ctx.imageSmoothingEnabled = false;
+      canvas.style.width = `${cols * tileSize}px`;
+      canvas.style.height = `${rows * tileSize}px`;
     }
 
     window.addEventListener("resize", resizeCanvas);
@@ -775,27 +534,47 @@
       ctx.fillRect(px + 4, py + 12, 1, 1);
     }
 
+    const wallTile = document.createElement("canvas");
+    wallTile.width = TILE_PX;
+    wallTile.height = TILE_PX;
+    const wallCtx = wallTile.getContext("2d");
+    const wallPalette = {
+      ".": "#292822",
+      h: "#a69d85",
+      m: "#827962",
+      s: "#645c4d",
+      d: "#484238",
+      g: "#6e8150",
+      l: "#8c9a60",
+    };
+    const wallPixels = [
+      ".hlglhh..hhhhhh.",
+      "hhlgggh.shhhhhhm",
+      "hmglgmmmshmmhmmm",
+      "hmmmmhmmshmmmmsm",
+      "smmhmmmsshmmmsms",
+      "smmmssssdsmsssms",
+      "dsssssssd.ssssd.",
+      ".ddddddd...ddd..",
+      "hhh..hlghhhh..hh",
+      "hhmm.hgglhhhm.hh",
+      "mmmmshglgmmhmsmm",
+      "msmmshmmmmmmssmm",
+      "mmsmshmmmsmmsssm",
+      "ssssdsmmsssssdsd",
+      "sssd.dsssssdd.dd",
+      "ddd...dddddd..dd",
+    ];
+
+    wallPixels.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        wallCtx.fillStyle = wallPalette[row[x]];
+        wallCtx.fillRect(x, y, 1, 1);
+      }
+    });
+
     function drawWallTile(px, py) {
-      // 森の石ブロック・レトロレンガ風
-      ctx.fillStyle = "#4d382c";
-      ctx.fillRect(px, py, 16, 16);
-      // 上段レンガ
-      ctx.fillStyle = "#7a5b47";
-      ctx.fillRect(px + 1, py + 1, 6, 6);
-      ctx.fillRect(px + 9, py + 1, 6, 6);
-      // 下段レンガ
-      ctx.fillRect(px + 1, py + 9, 3, 6);
-      ctx.fillRect(px + 6, py + 9, 7, 6);
-      ctx.fillRect(px + 14, py + 9, 1, 6);
-      // ハイライト
-      ctx.fillStyle = "#9c7860";
-      ctx.fillRect(px + 1, py + 1, 6, 1);
-      ctx.fillRect(px + 9, py + 1, 6, 1);
-      ctx.fillRect(px + 6, py + 9, 7, 1);
-      // 影
-      ctx.fillStyle = "#36251c";
-      ctx.fillRect(px, py + 7, 16, 1);
-      ctx.fillRect(px, py + 15, 16, 1);
+      ctx.drawImage(wallTile, px, py);
     }
 
     function drawGoalTile(px, py) {
@@ -859,83 +638,84 @@
       }
     }
 
+    const TURTLE_PALETTE = {
+      o: "#4f3427", w: "#fff7df", c: "#d9c7a7", r: "#e84c3d",
+      d: "#a62f30", y: "#ffd970", s: "#dc9a42", p: "#ef9672",
+      e: "#2c2521", g: "#548257", h: "#2c5949", t: "#88ad68",
+    };
+
+    const TURTLE_SPRITES = {
+      down: [
+        ".....oooooo.....",
+        "....owwwwwwo....",
+        "...owwwwwwwwo...",
+        "...occcccccco...",
+        "..odrrrrrrrrdo..",
+        "...oyyyyyyyyo...",
+        "...oyeyyyeyo....",
+        "...oyeyyyeyo....",
+        "...opyysypyo....",
+        "....oyyyyyo.....",
+        "...oyrddryo.....",
+        "...oyrwwryo.....",
+        "....drwrdo......",
+        "....orrrdo......",
+        "...oyoooyo......",
+        "...ooo.ooo......",
+      ],
+      right: [
+        ".....oooooo.....",
+        "....owwwwwwo....",
+        "...owwwwwwwwo...",
+        "...occccccrrro..",
+        "....oyyyyddddo..",
+        "....oyyyyeyo....",
+        "....oyyyyeyyo...",
+        "....oyypyysyo...",
+        "...hoyyyysoo....",
+        "..hgtorrrro.....",
+        "..hgghryyro.....",
+        "..hghdryyro.....",
+        "...hhorwro......",
+        "....orrrdo......",
+        "....oyo.oyo.....",
+        "....ooo.ooo.....",
+      ],
+      up: [
+        ".....oooooo.....",
+        "....owwwwwwo....",
+        "...owwwwwwwwo...",
+        "...occcccccco...",
+        "...odrrrrrrdo...",
+        "...oyyyyyyyyo...",
+        "...oyyyyyyyyo...",
+        "....oyyyyyyo....",
+        ".....oooooo.....",
+        "....httttggh....",
+        "...ohgghgggho...",
+        "...yhghghgghy...",
+        "....hggghggh....",
+        ".....hhhhhh.....",
+        "....oyo..oyo....",
+        "....ooo..ooo....",
+      ],
+    };
+
     function drawTurtleBoy(px, py) {
-      // 歩くときの上下ゆれ
-      const bob = player.stepFrame === 1 ? -1 : 0;
-      const y = py + bob;
-
-      // 足元の影
-      ctx.fillStyle = "rgba(0,0,0,0.28)";
-      ctx.fillRect(px + 4, py + 14, 8, 2);
-
-      // 背中の緑の甲羅（横向き・後ろ向きのアクセント）
-      ctx.fillStyle = "#267338";
-      if (player.dir === "left") {
-        ctx.fillRect(px + 10, y + 8, 3, 4);
-      } else if (player.dir === "right") {
-        ctx.fillRect(px + 3, y + 8, 3, 4);
-      } else if (player.dir === "up") {
-        ctx.fillRect(px + 4, y + 7, 8, 6);
-        ctx.fillStyle = "#48b05d";
-        ctx.fillRect(px + 5, y + 8, 6, 4);
-      }
-
-      // 黄色い足
-      ctx.fillStyle = "#f7d046";
-      ctx.fillRect(px + 4, py + 13, 3, 2);
-      ctx.fillRect(px + 9, py + 13, 3, 2);
-
-      // 赤いオーバーオール
-      if (player.dir !== "up") {
-        ctx.fillStyle = "#d93b3b";
-        ctx.fillRect(px + 4, y + 8, 8, 5);
-        // 胸の白い T マーク
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(px + 6, y + 9, 4, 1);
-        ctx.fillRect(px + 7, y + 10, 2, 2);
-      }
-
-      // 黄色い腕
-      ctx.fillStyle = "#f7d046";
-      ctx.fillRect(px + 3, y + 8, 1, 3);
-      ctx.fillRect(px + 12, y + 8, 1, 3);
-
-      // 頭（黄色い肌）
-      ctx.fillStyle = "#f7d046";
-      ctx.fillRect(px + 4, y + 3, 8, 5);
-
-      // 顔（後ろ向き以外）
-      if (player.dir !== "up") {
-        // 目
-        ctx.fillStyle = "#1f1b18";
-        if (player.dir === "left") {
-          ctx.fillRect(px + 5, y + 5, 1, 2);
-        } else if (player.dir === "right") {
-          ctx.fillRect(px + 10, y + 5, 1, 2);
-        } else {
-          ctx.fillRect(px + 5, y + 5, 1, 2);
-          ctx.fillRect(px + 10, y + 5, 1, 2);
-          // ほっぺ
-          ctx.fillStyle = "#ff8fa3";
-          ctx.fillRect(px + 4, y + 6, 1, 1);
-          ctx.fillRect(px + 11, y + 6, 1, 1);
+      const mirror = player.dir === "left";
+      const sprite = TURTLE_SPRITES[mirror ? "right" : player.dir];
+      const bob = player.stepFrame ? -1 : 0;
+      ctx.fillStyle = "#18201d62";
+      ctx.fillRect(px + 3, py + 15, 10, 1);
+      sprite.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const color = TURTLE_PALETTE[row[x]];
+          if (color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(px + (mirror ? TILE_PX - 1 - x : x), py + Math.max(0, y + bob), 1, 1);
+          }
         }
-      }
-
-      // 赤と白のキャップ
-      ctx.fillStyle = "#d93b3b";
-      ctx.fillRect(px + 4, y + 1, 8, 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(px + 5, y + 1, 6, 1);
-      // つば
-      ctx.fillStyle = "#b52626";
-      if (player.dir === "left") {
-        ctx.fillRect(px + 2, y + 3, 3, 1);
-      } else if (player.dir === "right") {
-        ctx.fillRect(px + 11, y + 3, 3, 1);
-      } else {
-        ctx.fillRect(px + 3, y + 3, 10, 1);
-      }
+      });
     }
 
     // =========================================================
@@ -943,7 +723,7 @@
     // =========================================================
     function render() {
       animTick++;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, cols * TILE_PX, rows * TILE_PX);
 
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
@@ -995,7 +775,7 @@
 
     window.addEventListener("gamepaddisconnected", () => {
       padConnected = false;
-      padStatusEl.textContent = "🎮 未接続";
+      padStatusEl.textContent = "";
       padStatusEl.classList.remove("connected");
     });
 
@@ -1053,6 +833,7 @@
     window.addEventListener("keydown", (e) => {
       if (e.target.closest?.("#stagePicker")) return;
       const key = e.key.toLowerCase();
+      if ((key === " " || key === "enter") && e.target.closest?.("button")) return;
       if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
         e.preventDefault();
       }
@@ -1092,7 +873,8 @@
     soundBtn.addEventListener("click", () => {
       unlockAudio();
       soundEnabled = !soundEnabled;
-      soundBtn.textContent = soundEnabled ? "🔊 音: ON" : "🔇 音: OFF";
+      soundBtn.textContent = soundEnabled ? "音あり" : "音なし";
+      soundBtn.setAttribute("aria-pressed", String(soundEnabled));
     });
 
     // メインループ
